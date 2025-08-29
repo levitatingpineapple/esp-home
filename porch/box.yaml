@@ -1,0 +1,23 @@
+packages:
+  shared: !include
+    file: ../shared.yaml
+    vars:
+      friendly_name: Box
+      name: porch-box
+      board: seeed_xiao_esp32c6
+light:
+  - platform: monochromatic
+    output: indoor_pin
+    name: Indoor
+  - platform: monochromatic
+    output: outdoor_pin
+    name: Outdoor
+output:
+ - platform: ledc
+   id: indoor_pin
+   pin: GPIO16
+   frequency: 19531Hz
+ - platform: ledc
+   id: outdoor_pin
+   pin: GPIO17
+   frequency: 19531Hz

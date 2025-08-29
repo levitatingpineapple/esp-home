@@ -1,0 +1,226 @@
+substitutions:
+  mhi_device_id: "entrance"
+  # Unique device ID in HA
+  device_id: "foo"
+
+packages:
+  shared: !include
+    file: ../shared.yaml
+    vars:
+      friendly_name: Mitsubishi
+      name: coridor-mitsubishi
+      board: esp32-c3-devkitm-1
+
+external_components:
+  - source: github://hberntsen/mhi-ac-ctrl-esp32-c3@master
+
+MhiAcCtrl:
+  id: ${mhi_device_id}
+  # Optional config
+  # The default values are:
+
+  # Set to false on older AC units that don't support the longer frames
+  use_long_frame: true
+  mosi_pin: GPIO7
+  miso_pin: GPIO2
+  sclk_pin: GPIO6
+  cs_in_pin: GPIO10
+  cs_out_pin: GPIO9
+
+climate:
+  - platform: MhiAcCtrl
+    mhi_ac_ctrl_id: ${mhi_device_id}
+    id: ${device_id}
+    name: None
+    # For AC units that support .5 degree steps of the target temperature.
+    # Not sure? Try it and check whether the set_temperature sensor responds in 0.5 steps as well.
+    # visual:
+    #   temperature_step:
+    #     target_temperature: 0.5
+    #     current_temperature: 0.25
+
+select:
+  - platform: MhiAcCtrl
+    mhi_ac_ctrl_id: ${mhi_device_id}
+    vanes_ud:
+      name: Vanes Up Down
+      id: ${device_id}_vanes_ud
+    # The 3D auto setting and vanes_lr only work when use_long_frame is set to
+    # true
+    vanes_lr:
+      name: Vanes Left Right
+      id: ${device_id}_vanes_lr
+
+sensor:
+  - platform: MhiAcCtrl
+    mhi_ac_ctrl_id: ${mhi_device_id}
+    # Counts SPI frames that did not look right. Usually a few at boot or when
+    # switching active mode
+    frame_errors:
+      name: Frame errors
+
+    # Special sensor to filter out bursts of (small) temperature changes. When
+    # this sensor is present, the current temperature in the climate component
+    # will use the filtered value from this sensor.
+    #
+    # Use case: filtering out temperature jitter. See
+    # https://github.com/hberntsen/mhi-ac-ctrl-esp32-c3/issues/5
+    climate_current_temperature:
+      # Only id, no name so it won't be sent to home assistant as separate sensor
+      id: climate_current_temperature
+      filters:
+        # Check for temperature changes only every 10 seconds
+        - heartbeat: 10s
+        # Home assistant does not show decimals
+        - round: 0
+        # The climate component will only send updates if the value is different
+
+    # Operation data based sensors
+    #
+    # These sensors provide some internal stats, not all interesting. Similarly
+    # to the rest of the sensors: only keep the ones you'll actually look at.
+
+    # Data is requested sensor by sensor (when present) from the AC, which
+    # should always answer, but might not. The timeout sensor counts how many
+    # requests were not answered. It is normal to have up to thousands per day,
+    # therefore the sensor is not that useful to include in your yaml.
+    operation_data_timeouts:
+      name: operation data timeouts
+      filters:
+        - throttle: 1min
+
+    # When operation data is more than a minute old, we set it to unknown,
+    # which makes a timeout in the operation data visible. This counts how
+    # often this happens. Usually, when a normal operation data timeout occurs,
+    # we re-request it and that should work, preventing a visible timeout.
+    operation_data_visible_timeouts:
+      name: operation data visible timeouts
+
+    # In steps of 14/51A
+    current:
+      name: current
+
+    # Using the current from the operation data, multiplied by 230V, or the
+    # value set using from, i.e. a home assistant voltage sensor. See later in
+    # this file. Note that this is technically not watts but VA. Though in
+    # practice, the AC has a power factor of 1 when active. Except for the
+    # lowest power around 280W, then the power factor is around 0.78 on my
+    # multi-split. This is quite rough anyway due to the step size of the
+    # current sensor.
+    power:
+      name: power
+    # Integrates the power sensor above into energy usage, as an alternative to
+    # the internal sensor. Assumes 5W idle usage. The heavier the AC is used,
+    # the less accurate it seems compared to an external power meter (like, the
+    # actual usage can be a factor of 1.6 times higher). It can also be on-par
+    # whith less heavy load.
+    # Not sure yet which is more accurate. See the discussion here:
+    # https://gathering.tweakers.net/forum/list_message/81683330#81683330
+    integrated_total_energy:
+      name: energy
+      filters:
+        - throttle: 60s
+
+    # The energy usage provided by the AC, in steps of 250Wh. It will not reset
+    # regularly, but not exactly midnight. So you can better create a Utility
+    # Meter helper in Home Assistant that does. Use this sensor as input and
+    # choose a reset cycle. Net consumption, delta values switches off,
+    # periodically resetting on.
+    energy_used:
+      name: energy used
+
+    # The internal target temperature for the AC. This can be different from
+    # the target temperature in the climate sensor:
+    # * With eco mode
+    # * + 2 degrees celcius when heating, unless the built in countermeasure
+    #   for excessive temperature rise is used.
+    set_temperature:
+      name: set temperature
+    return_air_temperature:
+      name: return air temperature
+    # More granular fan speed than we can see in the climate directly
+    indoor_fan_speed:
+      name: indoor fan speed
+
+    # 100 hour granularity
+    indoor_total_run_hours:
+      name: indoor total run hours
+    compressor_total_run_hours:
+      name: compressor total run hours
+
+    outdoor_air_temperature:
+      name: outdoor air temperature
+    discharge_pipe_temperature:
+      name: discharge pipe temperature
+
+    compressor_protection_state_number:
+      name: compressor protection state number
+    outdoor_fan_speed:
+      name: outdoor fan speed
+    outdoor_expansion_valve_pulse_rate:
+      name: outdoor expansion valve pulse rate
+
+
+    # Calculation marked as 'to be confirmed' in mhi-ac-ctrl
+    compressor_frequency:
+      name: compressor frequency
+    # See https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/145#issuecomment-3078841631
+    indoor_capillary_temperature:
+      name: indoor capillary temperature
+
+    # These two are marked as only a rough apprximation in mhi-ac-ctrl
+    indoor_u_bend_temperature:
+      name: indoor u-bend temperature
+    indoor_suction_header_temperature:
+      name: indoor suction header temperature
+
+    # Formula for calculation not known for the following sensors:
+    outdoor_heat_exchanger_temperature_1:
+      name: outdoor heat exchanger temperature 1
+    compressor_discharge_pipe_super_heat_temperature:
+      name: discharge pipe super heat temperature
+
+binary_sensor:
+  - platform: MhiAcCtrl
+    mhi_ac_ctrl_id: ${mhi_device_id}
+    # Defrosting sensor via operation data
+    defrosting:
+      name: defrosting
+
+#  # For setting the current voltage, so we can calculate the used power
+#  - platform: homeassistant
+#    name: "Voltage"
+#    entity_id: sensor.voltage_l3
+#    filters:
+#      - filter_out: nan
+#    on_value:
+#      then:
+#        - lambda: 'mhi_ac::energy.set_voltage(x);'
+
+switch:
+  - platform: MhiAcCtrl
+    mhi_ac_ctrl_id: ${mhi_device_id}
+    # Note that you'll need to enable the active mode switch before sending
+    # commands to the AC will work. Without that enabled, the ESP will
+    # passively listen to data and the AC won't know it is there. This has been
+    # done as a safety feature: when the AC unit does not see communicatons
+    # from the ESP after a while, the AC internally decides to turn off. This
+    # works together with the `api` component of ESPHome: the ESP will
+    # automatically reboot after 15 minutes when it does not have a Home
+    # Assistant connection. Since active mode is off by default, the AC will
+    # turn off when your Home Assistant connection dies. In addition, with
+    # active mode turned off you'll be able to use the timers from the IR
+    # remote again.
+    #
+    # An automation blueprint to enable active mode automatically from home
+    # assistant is included in the homeassistant directory. Though you can also
+    # use the built in ESPHome features to enable this switch automatically.
+    # See https://github.com/hberntsen/mhi-ac-ctrl-esp32-c3/issues/17#issuecomment-2744462292
+    active_mode:
+      name: Active mode
+      id: ${device_id}_active_mode
+
+status_led:
+  pin:
+    #white led, off when all good
+    number: 19

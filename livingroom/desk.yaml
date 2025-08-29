@@ -1,0 +1,17 @@
+packages:
+  shared: !include
+    file: ../shared.yaml
+    vars:
+      friendly_name: Desk
+      name: livingroom-desk
+      board: seeed_xiao_esp32c6
+
+light:
+  - platform: monochromatic
+    output: led_pin
+    name: None
+output:
+  - platform: ledc
+    id: led_pin
+    pin: GPIO18
+    frequency: 19531Hz

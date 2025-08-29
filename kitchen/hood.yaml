@@ -1,0 +1,32 @@
+packages:
+  shared: !include
+    file: ../shared.yaml
+    vars:
+      friendly_name: Hood
+      name: kitchen-hood
+      board: esp32doit-devkit-v1
+
+light:
+  - platform: monochromatic
+    output: led_pin
+    name: None
+    id: led
+output:
+  - platform: ledc
+    id: led_pin
+    pin: GPIO23
+    frequency: 19531Hz
+
+binary_sensor:
+  - platform: gpio
+    internal: true
+    pin:
+      number: GPIO19
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    name: "Button"
+    on_release:
+      then:
+        - light.toggle: led

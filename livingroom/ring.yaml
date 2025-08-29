@@ -1,0 +1,26 @@
+packages:
+  shared: !include
+    file: ../shared.yaml
+    vars:
+      friendly_name: Ring
+      name: livingroom-ring
+      board: seeed_xiao_esp32c6
+
+light:
+ - platform: cwww
+   name: None
+   restore_mode: RESTORE_DEFAULT_OFF
+   cold_white_color_temperature: 7500 K
+   warm_white_color_temperature: 3200 K
+   cold_white: cold_white_pin
+   warm_white: warm_white_pin
+   constant_brightness: false
+output:
+ - platform: ledc
+   id: cold_white_pin
+   pin: GPIO0
+   frequency: 19531Hz
+ - platform: ledc
+   id: warm_white_pin
+   pin: GPIO1
+   frequency: 19531Hz

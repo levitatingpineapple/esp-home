@@ -1,0 +1,40 @@
+packages:
+  shared: !include
+    file: ../shared.yaml
+    vars:
+      friendly_name: Prusa
+      name: livingroom-prusa
+      board: m5stack-timer-cam
+
+# esp32_camera:
+#   name: Camera
+#   horizontal_mirror: false
+#   external_clock:
+#     pin: GPIO27
+#     frequency: 20MHz
+#   i2c_id: camera_i2c
+#   data_pins: [GPIO32, GPIO35, GPIO34, GPIO5, GPIO39, GPIO18, GPIO36, GPIO19]
+#   vsync_pin: GPIO22
+#   href_pin: GPIO26
+#   pixel_clock_pin: GPIO21
+#   reset_pin: GPIO15
+#   resolution: 1024x768
+i2c:
+  - id: camera_i2c
+    sda: GPIO25
+    scl: GPIO23
+
+light:
+  - platform: monochromatic
+    output: led_pin
+    name: Light
+output:
+  - platform: ledc
+    id: led_pin
+    pin: GPIO13
+    frequency: 19531Hz
+
+switch:
+  - platform: gpio
+    pin: GPIO4
+    name: Power

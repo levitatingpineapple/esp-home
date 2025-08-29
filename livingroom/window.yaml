@@ -1,0 +1,17 @@
+packages:
+  shared: !include
+    file: ../shared.yaml
+    vars:
+      friendly_name: Window
+      name: livingroom-window
+      board: esp32doit-devkit-v1
+
+light:
+  - platform: esp32_rmt_led_strip
+    restore_mode: RESTORE_DEFAULT_OFF
+    rgb_order: GRB
+    is_rgbw: true
+    pin: GPIO13
+    num_leds: 62
+    chipset: SK6812
+    name: None

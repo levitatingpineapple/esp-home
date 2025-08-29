@@ -1,0 +1,17 @@
+packages:
+  shared: !include
+    file: ../shared.yaml
+    vars:
+      friendly_name: Piano
+      name: livingroom-piano
+      board: seeed_xiao_esp32c6
+
+light:
+  - platform: esp32_rmt_led_strip
+    restore_mode: RESTORE_DEFAULT_OFF
+    rgb_order: GRB
+    is_rgbw: true
+    pin: GPIO18
+    num_leds: 62
+    chipset: SK6812
+    name: None
