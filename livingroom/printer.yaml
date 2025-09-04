@@ -1,0 +1,45 @@
+packages:
+  shared: !include
+    file: ../shared.yaml
+    vars:
+      friendly_name: Printer
+      name: livingroom-printer
+      board: seeed_xiao_esp32s3
+
+# Configuration
+
+psram:
+  mode: octal
+  speed: 80MHz
+output:
+  - platform: ledc
+    id: led_pin
+    pin: GPIO2
+    frequency: 19531Hz
+i2c:
+  - id: camera_i2c
+    sda: GPIO40
+    scl: GPIO39
+
+# Interface
+
+esp32_camera:
+  name: Camera
+  external_clock:
+    pin: GPIO10
+    frequency: 20MHz
+  i2c_id: camera_i2c
+  data_pins: [GPIO15, GPIO17, GPIO18, GPIO16, GPIO14, GPIO12, GPIO11, GPIO48]
+  vsync_pin: GPIO38
+  href_pin: GPIO47
+  pixel_clock_pin: GPIO13
+  resolution: QXGA
+switch:
+  - platform: gpio
+    pin: GPIO1
+    name: Power
+light:
+  - platform: monochromatic
+    output: led_pin
+    name: Light
+
