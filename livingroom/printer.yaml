@@ -14,7 +14,7 @@ psram:
 output:
   - platform: ledc
     id: led_pin
-    pin: GPIO2
+    pin: GPIO8
     frequency: 19531Hz
 i2c:
   - id: camera_i2c
@@ -34,12 +34,13 @@ esp32_camera:
   href_pin: GPIO47
   pixel_clock_pin: GPIO13
   resolution: QXGA
+  horizontal_mirror: false
+  ae_level: -2
 switch:
   - platform: gpio
-    pin: GPIO1
+    pin: GPIO9
     name: Power
 light:
   - platform: monochromatic
     output: led_pin
     name: Light
-
